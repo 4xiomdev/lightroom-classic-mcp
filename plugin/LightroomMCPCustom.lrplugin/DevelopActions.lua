@@ -214,6 +214,34 @@ function DevelopActions.autoTone(params)
     })
 end
 
+function DevelopActions.copySettings(params)
+    local sourceId = params and tonumber(params.source_id)
+    if not sourceId then
+        error("source_id is required")
+    end
+    if type(params.target_ids) ~= "table" or #params.target_ids == 0 then
+        error("target_ids must be a non-empty list")
+    end
+
+    local catalog = ActionUtils.getCatalog()
+    local settings = nil
+    catalog:withReadAccessDo(function()
+        local source = ActionUtils.resolvePhotos({ local_ids = { sourceId } })[1]
+        if source then
+            settings = source:getDevelopSettings()
+        end
+    end)
+    if not settings then
+        error("Source photo not found: " .. tostring(sourceId))
+    end
+
+    return DevelopActions.applySettings({
+        settings = settings,
+        local_ids = params.target_ids,
+        history_name = params.history_name or "MCP Copy Develop Settings",
+    })
+end
+
 function DevelopActions.resetCurrentPhoto(_)
     local ok, err = pcall(function()
         LrDevelopController.resetAllDevelopAdjustments()

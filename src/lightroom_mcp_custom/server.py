@@ -342,6 +342,26 @@ async def apply_develop_settings(
 
 
 @mcp.tool()
+async def copy_develop_settings(
+    source_id: int,
+    target_ids: list[int],
+    history_name: str | None = None,
+) -> dict[str, Any]:
+    """Copy all develop settings (incl. crop, masks, retouch) from one photo to others.
+
+    Runs inside Lightroom, so large settings (masks) never pass through the client.
+    """
+    source = validate_local_ids([source_id])
+    targets = validate_local_ids(target_ids)
+    if not source or not targets:
+        raise ValueError("source_id and a non-empty target_ids are required")
+    payload: dict[str, Any] = {"source_id": source[0], "target_ids": targets}
+    if history_name:
+        payload["history_name"] = history_name
+    return await _call("develop.copy_settings", payload)
+
+
+@mcp.tool()
 async def set_develop_param(
     parameter: str,
     value: Any,
