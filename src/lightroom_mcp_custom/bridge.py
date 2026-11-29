@@ -12,6 +12,10 @@ from typing import Any
 
 LOGGER = logging.getLogger(__name__)
 
+# Max bytes per newline-delimited message. asyncio's default (64 KiB) is too small
+# for develop settings of photos with many masks/retouch spots (~100 KB+).
+STREAM_LIMIT = 16 * 1024 * 1024
+
 
 class BridgeError(RuntimeError):
     """Base bridge failure."""
@@ -65,10 +69,14 @@ class AsyncLightroomBridge:
                 tx_writer: asyncio.StreamWriter | None = None
                 try:
                     # Plugin's "send" socket -> we read responses/events from it.
-                    rx_reader, rx_writer = await asyncio.open_connection(self.config.host, send_port)
+                    rx_reader, rx_writer = await asyncio.open_connection(
+                        self.config.host, send_port, limit=STREAM_LIMIT
+                    )
                     # Plugin's "receive" socket -> we write requests to it (and may also
                     # receive protocol acks or replies depending on socket state).
-                    tx_reader, tx_writer = await asyncio.open_connection(self.config.host, receive_port)
+                    tx_reader, tx_writer = await asyncio.open_connection(
+                        self.config.host, receive_port, limit=STREAM_LIMIT
+                    )
                 except OSError as exc:
                     if rx_writer is not None:
                         rx_writer.close()
@@ -274,6 +282,13 @@ class AsyncLightroomBridge:
         self._rx_reader = None
         self._reader_tasks = []
 
+        # Fail pending requests before awaiting the close, so the real cause wins
+        # over the "socket closed" raised by the sibling reader during the close.
+        for request_id, future in list(self._pending.items()):
+            self._pending.pop(request_id, None)
+            if not future.done():
+                future.set_exception(BridgeConnectionError(reason))
+
         seen: set[int] = set()
         for writer in (tx_writer, rx_writer):
             if writer is not None:
@@ -290,11 +305,6 @@ class AsyncLightroomBridge:
                 writer.close()
                 with contextlib.suppress(Exception):
                     await writer.wait_closed()
-
-        for request_id, future in list(self._pending.items()):
-            self._pending.pop(request_id, None)
-            if not future.done():
-                future.set_exception(BridgeConnectionError(reason))
 
     async def _read_loop(self, reader: asyncio.StreamReader | None, label: str) -> None:
         if reader is None:
