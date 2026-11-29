@@ -599,6 +599,18 @@ async def set_title(title: str, local_ids: list[int] | None = None) -> dict[str,
 
 
 @mcp.tool()
+async def set_gps(latitude: float, longitude: float, local_ids: list[int] | None = None) -> dict[str, Any]:
+    """Set GPS coordinates (decimal degrees) for selected photos or local_ids."""
+    if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
+        raise ValueError("latitude must be -90..90 and longitude -180..180")
+    payload: dict[str, Any] = {"latitude": latitude, "longitude": longitude}
+    ids = validate_local_ids(local_ids)
+    if ids:
+        payload["local_ids"] = ids
+    return await _call("metadata.set_gps", payload)
+
+
+@mcp.tool()
 async def set_caption(caption: str, local_ids: list[int] | None = None) -> dict[str, Any]:
     """Set Lightroom caption metadata for selected photos or local_ids."""
     payload: dict[str, Any] = {"caption": str(caption)}

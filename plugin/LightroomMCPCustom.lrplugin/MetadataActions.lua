@@ -116,6 +116,15 @@ function MetadataActions.setTitle(params)
     return applyRawMetadata(params, "title", tostring(params.title))
 end
 
+function MetadataActions.setGps(params)
+    local lat = params and tonumber(params.latitude)
+    local lon = params and tonumber(params.longitude)
+    if not lat or not lon or lat < -90 or lat > 90 or lon < -180 or lon > 180 then
+        error("latitude (-90..90) and longitude (-180..180) are required")
+    end
+    return applyRawMetadata(params, "gps", { latitude = lat, longitude = lon })
+end
+
 function MetadataActions.setCaption(params)
     if not params or params.caption == nil then
         error("caption is required")
