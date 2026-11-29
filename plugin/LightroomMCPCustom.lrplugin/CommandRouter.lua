@@ -59,6 +59,7 @@ register("catalog.find_photo_by_path", CatalogActions.findPhotoByPath)
 
 register("develop.get_settings", DevelopActions.getSettings)
 register("develop.apply_settings", DevelopActions.applySettings)
+register("develop.copy_settings", DevelopActions.copySettings)
 register("develop.set_param", DevelopActions.setParam)
 register("develop.get_param_range", DevelopActions.getParamRange)
 register("develop.list_params", DevelopActions.listParams)
