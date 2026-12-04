@@ -137,6 +137,15 @@ async def _apply_validated_settings(
         payload["history_name"] = history_name
 
     response = await _call("develop.apply_settings", payload)
+    failures = response.get("failures") or []
+    if failures and not response.get("updated"):
+        # Lightroom refused every target photo (e.g. "Cannot apply develop settings
+        # unless Lightroom is licensed"). Surface it as a tool error so the agent
+        # does not report an edit that never happened.
+        first = failures[0].get("error") if isinstance(failures[0], dict) else failures[0]
+        raise RuntimeError(
+            f"Lightroom applied no develop settings ({len(failures)} photo(s) failed): {first}"
+        )
     response["validation_warnings"] = result.warnings
     response["applied_settings"] = result.sanitized
     return response

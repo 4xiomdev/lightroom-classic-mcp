@@ -4,13 +4,28 @@ import asyncio
 import contextlib
 import json
 import logging
+import sys
+import tempfile
 import time
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 LOGGER = logging.getLogger(__name__)
+
+PORT_FILE_NAME = "lightroom_mcp_custom_ports.json"
+
+
+def default_port_file() -> Path:
+    """Where the Lightroom plugin writes its socket ports.
+
+    macOS keeps /tmp (original behavior). Windows has no /tmp, so the plugin uses
+    LrPathUtils' "temp" folder, which matches tempfile.gettempdir() (%TEMP%).
+    """
+    if sys.platform == "win32":
+        return Path(tempfile.gettempdir()) / PORT_FILE_NAME
+    return Path("/tmp") / PORT_FILE_NAME
 
 
 class BridgeError(RuntimeError):
@@ -28,7 +43,7 @@ class BridgeCommandError(BridgeError):
 @dataclass
 class BridgeConfig:
     host: str = "127.0.0.1"
-    port_file: Path = Path("/tmp/lightroom_mcp_custom_ports.json")
+    port_file: Path = field(default_factory=lambda: default_port_file())
     connect_timeout_s: float = 20.0
     command_timeout_s: float = 30.0
     reconnect_attempts: int = 1
