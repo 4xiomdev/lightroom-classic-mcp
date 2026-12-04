@@ -8,12 +8,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-from lightroom_mcp_custom.bridge import AsyncLightroomBridge, BridgeConnectionError
+from lightroom_mcp_custom.bridge import AsyncLightroomBridge, BridgeConnectionError, default_port_file
 
 
 async def check_port_file():
     """Check if port file exists and is valid."""
-    port_file = Path("/tmp/lightroom_mcp_custom_ports.json")
+    port_file = default_port_file()
 
     if not port_file.exists():
         print("❌ Port file does not exist")

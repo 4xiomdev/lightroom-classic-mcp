@@ -11,6 +11,44 @@ workflows without touching the catalog database directly.
 
 This project is not affiliated with or endorsed by Adobe.
 
+## Windows (experimental)
+
+Tested on Windows 11 with Lightroom Classic and Python 3.11, against a copy of a real catalog:
+
+- The plugin loads, the socket bridge starts, and an MCP client reaches Lightroom
+  end to end (all 59 tools listed).
+- Reads (`get_active_photo`, `get_selected_photos`, `get_develop_settings`),
+  `create_snapshot`, and a develop edit (`set_develop_param` Exposure2012 +0.5, read
+  back and visible in the grid, then reverted) work.
+- Not yet exercised on Windows: masks, presets, export and collections.
+
+Changes for Windows (macOS behavior is unchanged):
+
+- **Port file:** Windows has no `/tmp`, so on Windows the plugin and server use the
+  OS temp folder (`%TEMP%`) for `lightroom_mcp_custom_ports.json`. macOS still uses `/tmp`.
+- **`mcp<2` (all platforms):** the server uses `mcp.server.fastmcp`, which mcp 2.x
+  removed, so a fresh install failed to start. The dependency is now `mcp>=1.2,<2`.
+- **Refused edits surface as errors (all platforms):** develop-setting tools returned
+  success even when Lightroom applied nothing (for example on an unlicensed install).
+  They now raise an error in that case.
+- **`scripts/install_windows.ps1`:** installs the plugin, creates `.venv`, and prints
+  the MCP client config.
+
+Install on Windows (Python 3.10+ and Git required):
+
+```powershell
+git clone https://github.com/4xiomdev/lightroom-classic-mcp.git
+cd lightroom-classic-mcp
+powershell -ExecutionPolicy Bypass -File scripts\install_windows.ps1
+```
+
+Add the printed config to your MCP client, restart Lightroom Classic, and keep it open
+while you use the server. Trying it on a copy of your catalog first is a good idea.
+
+Known issue: while Lightroom showed a modal Adobe sign-in or licensing window, the
+plugin's sockets stopped responding and connections were refused. Close that window
+(or restart Lightroom) before connecting.
+
 ## Install In 2 Minutes
 
 If you want to use this with Codex or Claude, start here:

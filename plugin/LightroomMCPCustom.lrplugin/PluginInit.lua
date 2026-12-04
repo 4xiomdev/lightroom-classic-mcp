@@ -4,7 +4,7 @@ local SocketBridge = require "SocketBridge"
 _G.LightroomMCPCustom = {
     running = false,
     startedAt = os.time(),
-    portFile = "/tmp/lightroom_mcp_custom_ports.json",
+    portFile = SocketBridge.PORT_FILE,
     logFile = Logger.getPath(),
 }
 

@@ -1,4 +1,5 @@
 local LrFileUtils = import "LrFileUtils"
+local LrPathUtils = import "LrPathUtils"
 local LrFunctionContext = import "LrFunctionContext"
 local LrSocket = import "LrSocket"
 local LrTasks = import "LrTasks"
@@ -24,7 +25,12 @@ local state = {
     needsRestart = false,  -- NEW: Flag for restart needed
 }
 
-local PORT_FILE = "/tmp/lightroom_mcp_custom_ports.json"
+-- macOS keeps /tmp (original behavior). Windows has no /tmp, so use the OS temp
+-- folder there; the Python bridge resolves the same folder via tempfile.gettempdir().
+local PORT_FILE = WIN_ENV
+    and LrPathUtils.child(LrPathUtils.getStandardFilePath("temp"), "lightroom_mcp_custom_ports.json")
+    or "/tmp/lightroom_mcp_custom_ports.json"
+SocketBridge.PORT_FILE = PORT_FILE
 
 local function cleanupPortFile()
     if LrFileUtils.exists(PORT_FILE) then
