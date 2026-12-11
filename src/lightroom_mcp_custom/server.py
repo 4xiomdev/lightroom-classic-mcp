@@ -229,6 +229,15 @@ async def get_selected_photos(limit: int = 200) -> dict[str, Any]:
 
 
 @mcp.tool()
+async def select_photos(local_ids: list[int]) -> dict[str, Any]:
+    """Select photos by local_ids (the first becomes active), showing their folder in the grid."""
+    ids = validate_local_ids(local_ids)
+    if not ids:
+        raise ValueError("local_ids is required")
+    return await _call("catalog.select_photos", {"local_ids": ids})
+
+
+@mcp.tool()
 async def get_active_photo() -> dict[str, Any]:
     """Get the active Lightroom photo in the current selection."""
     return await _call("catalog.get_active_photo")

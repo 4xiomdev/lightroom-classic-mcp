@@ -110,4 +110,31 @@ function CatalogActions.createVirtualCopy(params)
     }
 end
 
+function CatalogActions.selectPhotos(params)
+    local ids = params and params.local_ids
+    if type(ids) ~= "table" or #ids == 0 then
+        error("local_ids is required")
+    end
+    local catalog = ActionUtils.getCatalog()
+    local photos = ActionUtils.resolvePhotos(params)
+    if #photos ~= #ids then
+        error(string.format("resolved %d of %d photos", #photos, #ids))
+    end
+    -- The photos must be visible in the grid to be selected: show their folder first.
+    local folder = nil
+    catalog:withReadAccessDo(function()
+        local path = photos[1]:getRawMetadata("path")
+        folder = catalog:getFolderByPath(path:match("^(.*)/[^/]+$"))
+    end)
+    if folder then
+        catalog:setActiveSources({ folder })
+    end
+    local others = {}
+    for i = 2, #photos do
+        others[#others + 1] = photos[i]
+    end
+    catalog:setSelectedPhotos(photos[1], others)
+    return { selected = #photos }
+end
+
 return CatalogActions
